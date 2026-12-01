@@ -1,20 +1,20 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { getCleaningByEmployee, type EmployeeCleaningRow } from '@/actions/reports'
-import { CLEANING_PRICES } from '@/lib/cleaning-prices'
-import { MONTHS, fmtCOP, PeriodNav, ExportCsvButton, ReportTable, Money, type Column } from './shared'
+import { MONTHS, fmtCOP, PeriodNav, ExportCsvButton, ReportTable, Money, type Column, type CleaningRateReference } from './shared'
 
 function lastDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
 }
 
 interface Props {
+  rates: CleaningRateReference[]
   initialRows:  EmployeeCleaningRow[]
   initialYear:  number
   initialMonth: number
 }
 
-type AptEntry   = { name: string; count: number; value: number }
+type AptEntry   = { id: string; name: string; count: number; value: number }
 type EmpSummary = { key: string; name: string; count: number; days: number; total: number; apts: AptEntry[] }
 
 /** «Palmetto 1001 ×2 ($90.000) · Tocahagua 708 ×1 ($35.000)» */
@@ -22,7 +22,7 @@ function aptDetail(e: EmpSummary): string {
   return e.apts.map(a => `${a.name} ×${a.count} (${fmtCOP(a.value)})`).join(' · ')
 }
 
-export function EmployeeCleaningReport({ initialRows, initialYear, initialMonth }: Props) {
+export function EmployeeCleaningReport({ initialRows, initialYear, initialMonth, rates }: Props) {
   const today = new Date()
   const [year,   setYear]   = useState(initialYear)
   const [month,  setMonth]  = useState(initialMonth)
@@ -85,9 +85,9 @@ export function EmployeeCleaningReport({ initialRows, initialYear, initialMonth 
     e.count++
     e.total += r.value
     e._days.add(r.day)
-    const a = e._apts.get(r.property_name) ?? { name: r.property_name, count: 0, value: 0 }
+    const a = e._apts.get(r.property_id) ?? { id: r.property_id, name: r.property_name, count: 0, value: 0 }
     a.count++; a.value += r.value
-    e._apts.set(r.property_name, a)
+    e._apts.set(r.property_id, a)
   }
 
   const employees: EmpSummary[] = [...empMap.values()]
@@ -163,7 +163,7 @@ export function EmployeeCleaningReport({ initialRows, initialYear, initialMonth 
               {/* Per-apartment breakdown */}
               <div className="divide-y divide-[#f1f5f9]">
                 {e.apts.map(a => (
-                  <div key={a.name} className="flex items-center justify-between px-4 py-2">
+                  <div key={a.id} className="flex items-center justify-between px-4 py-2">
                     <span className="text-xs text-[#334155] truncate mr-2">
                       {a.name} <span className="text-[#64748b]">×{a.count}</span>
                     </span>
@@ -193,8 +193,8 @@ export function EmployeeCleaningReport({ initialRows, initialYear, initialMonth 
       <div className="bg-[#f0f9ff] rounded-xl border border-[#bae6fd] px-3 py-2.5">
         <p className="text-[11px] font-bold text-[#0369a1] uppercase tracking-wide mb-2">Valor por limpieza</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-1">
-          {Object.entries(CLEANING_PRICES).map(([name, price]) => (
-            <div key={name} className="flex justify-between items-center">
+          {rates.map(({ id, name, price }) => (
+            <div key={id} className="flex justify-between items-center">
               <span className="text-[11px] text-[#334155] truncate mr-1">{name}</span>
               <span className="text-[11px] font-semibold text-[#0369a1] shrink-0">{fmtCOP(price)}</span>
             </div>

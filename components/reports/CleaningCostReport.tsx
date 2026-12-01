@@ -1,17 +1,17 @@
 'use client'
 import { Fragment, useState, useTransition } from 'react'
 import { getCleaningCostReport, type CleaningCostRow } from '@/actions/reports'
-import { CLEANING_PRICES } from '@/lib/cleaning-prices'
-import { MONTHS, fmtCOP, PeriodNav, ExportCsvButton, ReportTable, Money, type Column } from './shared'
+import { MONTHS, fmtCOP, PeriodNav, ExportCsvButton, ReportTable, Money, type Column, type CleaningRateReference } from './shared'
 
 interface Props {
+  rates: CleaningRateReference[]
   initialRows:  CleaningCostRow[]
   initialYear:  number
   initialMonth: number
 }
 
 type PeriodEntry = { count: number; cost: number }
-type PropSummary = { name: string; q1: PeriodEntry; q2: PeriodEntry; fixedPrice: number }
+type PropSummary = { id: string; name: string; q1: PeriodEntry; q2: PeriodEntry; fixedPrice: number }
 
 /**
  * "3 × $45.000" — the calculation behind the period's cost. Falls back to a plain
@@ -24,7 +24,7 @@ function calcLabel(e: PeriodEntry, fixedPrice: number): string {
     : `${e.count} limpieza${e.count !== 1 ? 's' : ''}`
 }
 
-export function CleaningCostReport({ initialRows, initialYear, initialMonth }: Props) {
+export function CleaningCostReport({ initialRows, initialYear, initialMonth, rates }: Props) {
   const [year,      setYear]       = useState(initialYear)
   const [month,     setMonth]      = useState(initialMonth)
   const [rows,      setRows]       = useState<CleaningCostRow[]>(initialRows)
@@ -47,33 +47,24 @@ export function CleaningCostReport({ initialRows, initialYear, initialMonth }: P
     })
   }
 
-  // Build per-property summary, starting with all known properties (even if 0 cleanings)
-  const summaryMap = new Map<string, PropSummary>(
-    Object.entries(CLEANING_PRICES).map(([name, price]) => [
-      name,
-      { name, q1: { count: 0, cost: 0 }, q2: { count: 0, cost: 0 }, fixedPrice: price },
-    ])
-  )
-
+  const summaryMap = new Map<string, PropSummary>()
   for (const r of rows) {
-    if (!summaryMap.has(r.property_name)) {
-      // Unknown property (not in fixed list) — add dynamically
-      summaryMap.set(r.property_name, {
+    let e = summaryMap.get(r.property_id)
+    if (!e) {
+      e = {
+        id: r.property_id,
         name: r.property_name,
         q1: { count: 0, cost: 0 },
         q2: { count: 0, cost: 0 },
         fixedPrice: r.fixed_price,
-      })
+      }
+      summaryMap.set(r.property_id, e)
     }
-    const e = summaryMap.get(r.property_name)!
     if (r.period === 1) { e.q1.count++; e.q1.cost += r.actual_cost }
     else                { e.q2.count++; e.q2.cost += r.actual_cost }
   }
 
-  // Only show properties that had at least one cleaning in the month
-  const props    = [...summaryMap.values()]
-    .filter(p => p.q1.count + p.q2.count > 0)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const props = [...summaryMap.values()].sort((a, b) => a.name.localeCompare(b.name))
 
   const totalQ1    = props.reduce((s, p) => s + p.q1.cost, 0)
   const totalQ2    = props.reduce((s, p) => s + p.q2.cost, 0)
@@ -123,8 +114,8 @@ export function CleaningCostReport({ initialRows, initialYear, initialMonth }: P
       <div className="bg-[#f0f9ff] rounded-xl border border-[#bae6fd] px-3 py-2.5">
         <p className="text-[11px] font-bold text-[#0369a1] uppercase tracking-wide mb-2">Tarifa por limpieza</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-1">
-          {Object.entries(CLEANING_PRICES).map(([name, price]) => (
-            <div key={name} className="flex justify-between items-center">
+          {rates.map(({ id, name, price }) => (
+            <div key={id} className="flex justify-between items-center">
               <span className="text-[11px] text-[#334155] truncate mr-1">{name}</span>
               <span className="text-[11px] font-semibold text-[#0369a1] shrink-0">{fmtCOP(price)}</span>
             </div>
@@ -148,7 +139,7 @@ export function CleaningCostReport({ initialRows, initialYear, initialMonth }: P
             caption={`Costos de limpieza por apartamento, ${MONTHS[month - 1]} ${year}`}
             columns={columns}
             rows={props}
-            rowKey={p => p.name}
+            rowKey={p => p.id}
             totalLabel={`Total ${MONTHS[month - 1]}`}
             totalTone={{ text: red, bg: '#fff5f5', border: '#fecaca' }}
           />
@@ -164,7 +155,7 @@ export function CleaningCostReport({ initialRows, initialYear, initialMonth }: P
               const cell = `px-3 py-3 ${i % 2 === 0 ? 'bg-white' : 'bg-[#fafafa]'}`
                          + (i < props.length - 1 ? ' border-b border-[#f1f5f9]' : '')
               return (
-                <Fragment key={p.name}>
+                <Fragment key={p.id}>
                   <div className={`${cell} min-w-0`}>
                     <p className="text-xs font-semibold text-[#0f172a] truncate">{p.name}</p>
                     <p className="text-[11px] text-[#64748b]">

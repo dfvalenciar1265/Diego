@@ -1,6 +1,6 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
-import { CLEANING_PRICES } from '@/lib/cleaning-prices'
+import { fixedCleaningRate } from '@/lib/cleaning-prices'
 import { getExpenses } from '@/actions/expenses'
 import { getCurrentMember } from '@/lib/auth'
 
@@ -153,7 +153,7 @@ export async function getCleaningCostReport(year: number, month: number): Promis
   return data.map(t => {
     const day        = parseInt(String(t.scheduled_for).slice(8, 10), 10)
     const propName   = t.property?.name ?? ''
-    const fixedPrice = CLEANING_PRICES[propName] ?? 0
+    const fixedPrice = fixedCleaningRate(t.property_id) ?? 0
 
     return {
       id:            t.id,
@@ -173,6 +173,7 @@ export interface EmployeeCleaningRow {
   id:            string
   employee_id:   string | null
   employee_name: string        // 'Sin asignar' if the task had no assignee
+  property_id:   string
   property_name: string
   completed_at:  string
   day:           number        // day-of-month of the check-out (for distinct-days)
@@ -209,12 +210,13 @@ export async function getCleaningByEmployee(year: number, month: number): Promis
   return data.map(t => {
     const day      = parseInt(String(t.scheduled_for).slice(8, 10), 10)
     const propName = t.property?.name ?? ''
-    const fixed    = CLEANING_PRICES[propName] ?? 0
+    const fixed    = fixedCleaningRate(t.property_id) ?? 0
 
     return {
       id:            t.id,
       employee_id:   t.assigned_to ?? null,
       employee_name: t.assignee?.name ?? 'Sin asignar',
+      property_id:   t.property_id,
       property_name: propName,
       completed_at:  t.completed_at,
       day,
