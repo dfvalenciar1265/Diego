@@ -8,11 +8,13 @@ import { AdminReport } from './AdminReport'
 import { ExpensesView } from './ExpensesView'
 import { ProfitabilityReport } from './ProfitabilityReport'
 import { REPORT_TABS, parseReportTab, type ReportTab as Tab } from './tabs'
+import type { CleaningRateReference } from './shared'
 import type { Property, Expense } from '@/lib/types'
 import type { IncomeRow, CleaningCostRow, ProfitabilityRow, EmployeeCleaningRow } from '@/actions/reports'
 
 interface Props {
   properties:            Property[]
+  cleaningRates:         CleaningRateReference[]
   incomeRows:            IncomeRow[]
   cleaningCostRows:      CleaningCostRow[]
   profitabilityRows:     ProfitabilityRow[]
@@ -25,6 +27,7 @@ interface Props {
 
 export function ReportsView({
   properties,
+  cleaningRates,
   incomeRows,
   cleaningCostRows,
   profitabilityRows,
@@ -122,6 +125,7 @@ export function ReportsView({
         {tab === 'cleaning_costs' && (
           <CleaningCostReport
             initialRows={cleaningCostRows}
+            rates={cleaningRates}
             initialYear={currentYear}
             initialMonth={currentMonth}
           />
@@ -131,6 +135,7 @@ export function ReportsView({
         {tab === 'employee' && (
           <EmployeeCleaningReport
             initialRows={employeeCleaningRows}
+            rates={cleaningRates}
             initialYear={currentYear}
             initialMonth={currentMonth}
           />

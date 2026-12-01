@@ -24,16 +24,21 @@ const PROPERTY_ORDER: Record<string, number> = {
   'Tocahagua 1208':             3,
   'Marina Rey 1104':            4,
   'Conquistador 1821':          5,
-  'Apto 1303':                  6,
   'Mar Adentro 1305':           7,
   'Cartagena Beach Crespo 1214':8,
   'Cibeles':                    9,
 }
 
+const TORRES_DEL_LAGO_ID = '4b10f347-cf1b-4b89-81b6-b73c41d697a3'
+
+function propertyOrder(property: Property): number {
+  return property.id === TORRES_DEL_LAGO_ID ? 6 : PROPERTY_ORDER[property.name] ?? 99
+}
+
 function sortProperties(list: Property[]): Property[] {
   return [...list].sort((a, b) => {
-    const oa = PROPERTY_ORDER[a.name] ?? 99
-    const ob = PROPERTY_ORDER[b.name] ?? 99
+    const oa = propertyOrder(a)
+    const ob = propertyOrder(b)
     return oa !== ob ? oa - ob : a.name.localeCompare(b.name)
   })
 }
@@ -120,5 +125,6 @@ export async function updateProperty(
   if (error) return { success: false, error: error.message }
   revalidatePath('/properties')
   revalidatePath(`/properties/${id}`)
+  revalidatePath('/reports')
   return { success: true }
 }

@@ -5,6 +5,7 @@ import { getIncomeReport, getCleaningCostReport, getProfitabilityReport, getClea
 import { getExpenses } from '@/actions/expenses'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ReportsView } from '@/components/reports/ReportsView'
+import { fixedCleaningRate } from '@/lib/cleaning-prices'
 import { todayInBogota } from '@/lib/gpt-api/dates'
 
 export default async function ReportsPage() {
@@ -34,11 +35,17 @@ export default async function ReportsPage() {
     getExpenses({ year: currentYear, month: currentMonth }),
   ])
 
+  const cleaningRates = properties.flatMap(({ id, name }) => {
+    const price = fixedCleaningRate(id)
+    return price === undefined ? [] : [{ id, name, price }]
+  })
+
   return (
     <>
       <PageHeader title="Reportes" />
       <ReportsView
         properties={properties}
+        cleaningRates={cleaningRates}
         incomeRows={incomeRows}
         cleaningCostRows={cleaningCostRows}
         profitabilityRows={profitabilityRows}

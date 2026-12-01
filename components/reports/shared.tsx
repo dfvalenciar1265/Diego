@@ -8,6 +8,8 @@ import type { ReactNode } from 'react'
 import { downloadCsv, csvFileName, toCsv, type CsvCell } from '@/lib/csv'
 import { toast } from '@/components/ui/feedback'
 
+export type CleaningRateReference = { id: string; name: string; price: number }
+
 export const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
                        'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
 
