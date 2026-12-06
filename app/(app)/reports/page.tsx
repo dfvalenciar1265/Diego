@@ -24,7 +24,7 @@ export default async function ReportsPage() {
     cleaningCostRows,
     profitabilityRows,
     employeeCleaningRows,
-    laundryRows,
+    laundryReport,
   ] = await Promise.all([
     getProperties(true),
     getIncomeReport(currentYear, currentMonth),
@@ -50,7 +50,7 @@ export default async function ReportsPage() {
         employeeCleaningRows={employeeCleaningRows}
         currentYear={currentYear}
         currentMonth={currentMonth}
-        laundryRows={laundryRows}
+        laundryReport={laundryReport}
       />
     </>
   )

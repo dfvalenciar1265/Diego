@@ -18,11 +18,14 @@ const bedroomsBySlug: Partial<Record<string, BedroomCount>> = {
 const bedroomsByProperty = new Map(CASA_BLUE_CATALOG.map(({ slug, propertyId }) =>
   [propertyId, bedroomsBySlug[slug]] as const))
 
-export function laundryRateForProperty(propertyId: string) {
+export function getLaundryPricePerCycle(): number | null {
+  const price = Number(process.env.AIRADMIN_LAUNDRY_CYCLE_COP)
+  return Number.isSafeInteger(price) && price > 0 ? price : null
+}
+
+export function laundryCyclesForProperty(propertyId: string) {
   const bedrooms = bedroomsByProperty.get(propertyId)
   if (bedrooms === undefined) return null
 
-  const cycles = cyclesByBedrooms[bedrooms]
-  const rate = cycles * Number(process.env.AIRADMIN_LAUNDRY_CYCLE_COP)
-  return { bedrooms, cycles, rate: Number.isSafeInteger(rate) && rate > 0 ? rate : null }
+  return { bedrooms, cycles: cyclesByBedrooms[bedrooms] }
 }

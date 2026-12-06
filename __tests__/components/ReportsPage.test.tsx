@@ -62,5 +62,8 @@ it.each(['laundry', 'expenses'])('abre Lavandería con seis pestañas desde ?tab
 
   const table = within(screen.getByRole('table', { name: /Lavandería por apartamento/ }))
   const row = within(table.getByRole('row', { name: /Apto 1303B/ }))
-  expect(row.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['3', '5', '1', '$55.000', '$55.000'])
+  expect(row.getAllByRole('cell').map(cell => cell.textContent))
+    .toEqual(['3', '5', '$11.000', '$55.000', '1', '5', '$55.000'])
+  expect(screen.getByText('Check-outs del mes')).toBeInTheDocument()
+  expect(screen.getByText('Valor por check-out = ciclos por salida × valor por ciclo')).toBeInTheDocument()
 })

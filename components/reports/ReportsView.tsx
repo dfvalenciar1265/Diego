@@ -9,7 +9,7 @@ import { LaundryReport } from './LaundryReport'
 import { ProfitabilityReport } from './ProfitabilityReport'
 import { REPORT_TABS, parseReportTab, type ReportTab as Tab } from './tabs'
 import type { CleaningRateReference } from './shared'
-import type { IncomeRow, CleaningCostRow, ProfitabilityRow, EmployeeCleaningRow, LaundryRow } from '@/actions/reports'
+import type { IncomeRow, CleaningCostRow, ProfitabilityRow, EmployeeCleaningRow, LaundryReportData } from '@/actions/reports'
 
 interface Props {
   cleaningRates:         CleaningRateReference[]
@@ -19,7 +19,7 @@ interface Props {
   employeeCleaningRows:  EmployeeCleaningRow[]
   currentYear:           number
   currentMonth:          number
-  laundryRows:           LaundryRow[]
+  laundryReport:         LaundryReportData
 }
 
 
@@ -31,7 +31,7 @@ export function ReportsView({
   employeeCleaningRows,
   currentYear,
   currentMonth,
-  laundryRows,
+  laundryReport,
 }: Props) {
   // The active tab lives in the URL (?tab=income) so it survives a reload, the back
   // button and can be shared. history.replaceState updates useSearchParams without a
@@ -149,7 +149,7 @@ export function ReportsView({
 
         {tab === 'laundry' && (
           <LaundryReport
-            initialRows={laundryRows}
+            initialReport={laundryReport}
             initialYear={currentYear}
             initialMonth={currentMonth}
           />
