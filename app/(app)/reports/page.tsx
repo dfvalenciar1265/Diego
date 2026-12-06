@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCurrentMember } from '@/lib/auth'
 import { getProperties } from '@/actions/properties'
-import { getIncomeReport, getCleaningCostReport, getProfitabilityReport, getCleaningByEmployee } from '@/actions/reports'
-import { getExpenses } from '@/actions/expenses'
+import { getIncomeReport, getCleaningCostReport, getProfitabilityReport, getCleaningByEmployee, getLaundryReport } from '@/actions/reports'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ReportsView } from '@/components/reports/ReportsView'
 import { fixedCleaningRate } from '@/lib/cleaning-prices'
@@ -25,14 +24,14 @@ export default async function ReportsPage() {
     cleaningCostRows,
     profitabilityRows,
     employeeCleaningRows,
-    expenses,
+    laundryRows,
   ] = await Promise.all([
     getProperties(true),
     getIncomeReport(currentYear, currentMonth),
     getCleaningCostReport(currentYear, currentMonth),
     getProfitabilityReport(currentYear, currentMonth),
     getCleaningByEmployee(currentYear, currentMonth),
-    getExpenses({ year: currentYear, month: currentMonth }),
+    getLaundryReport(currentYear, currentMonth),
   ])
 
   const cleaningRates = properties.flatMap(({ id, name }) => {
@@ -44,7 +43,6 @@ export default async function ReportsPage() {
     <>
       <PageHeader title="Reportes" />
       <ReportsView
-        properties={properties}
         cleaningRates={cleaningRates}
         incomeRows={incomeRows}
         cleaningCostRows={cleaningCostRows}
@@ -52,7 +50,7 @@ export default async function ReportsPage() {
         employeeCleaningRows={employeeCleaningRows}
         currentYear={currentYear}
         currentMonth={currentMonth}
-        expenses={expenses}
+        laundryRows={laundryRows}
       />
     </>
   )

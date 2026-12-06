@@ -5,7 +5,7 @@ export const REPORT_TABS = [
   { key: 'cleaning_costs', icon: '🧹', label: 'Costos'   },
   { key: 'employee',       icon: '👤', label: 'Empleada' },
   { key: 'admin',          icon: '🏢', label: 'Admin'    },
-  { key: 'expenses',       icon: '💰', label: 'Gastos'   },
+  { key: 'laundry',        icon: '🧺', label: 'Lavandería' },
 ] as const
 
 export type ReportTab = (typeof REPORT_TABS)[number]['key']
@@ -15,5 +15,6 @@ const KEYS = new Set<string>(REPORT_TABS.map(t => t.key))
 /** Valor de `?tab=` → pestaña válida; cualquier otra cosa cae en Rentabilidad. */
 export function parseReportTab(value: string | string[] | null | undefined): ReportTab {
   const v = Array.isArray(value) ? value[0] : value
+  if (v === 'expenses') return 'laundry'
   return v && KEYS.has(v) ? (v as ReportTab) : 'profitability'
 }
