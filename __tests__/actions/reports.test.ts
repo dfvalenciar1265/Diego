@@ -88,10 +88,10 @@ describe('reporte de lavandería', () => {
       rows: [
         { property_id: torres, property_name: 'Apto 1303B', bedrooms: 3, cycles_per_checkout: 5,
           checkouts: 2, total_cycles: 10, rate_per_checkout: 55000, total: 110000 },
-        { property_id: crespo, property_name: 'Loft sintético', bedrooms: 1, cycles_per_checkout: 2,
+        { property_id: crespo, property_name: 'Loft sintético', bedrooms: 1, cycles_per_checkout: 1,
+          checkouts: 1, total_cycles: 1, rate_per_checkout: 11000, total: 11000 },
+        { property_id: palmetto, property_name: 'Palmetto sintético', bedrooms: 2, cycles_per_checkout: 2,
           checkouts: 1, total_cycles: 2, rate_per_checkout: 22000, total: 22000 },
-        { property_id: palmetto, property_name: 'Palmetto sintético', bedrooms: 2, cycles_per_checkout: 3,
-          checkouts: 1, total_cycles: 3, rate_per_checkout: 33000, total: 33000 },
         { property_id: another, property_name: 'Unidad sintética', bedrooms: null, cycles_per_checkout: null,
           checkouts: 1, total_cycles: null, rate_per_checkout: null, total: null },
       ],
