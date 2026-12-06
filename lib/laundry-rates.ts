@@ -1,6 +1,6 @@
 import { CASA_BLUE_CATALOG } from '@/lib/public-availability/catalog'
 
-const cyclesByBedrooms = { 1: 2, 2: 3, 3: 5 }
+const cyclesByBedrooms = { 1: 1, 2: 2, 3: 5 }
 type BedroomCount = keyof typeof cyclesByBedrooms
 
 // Los nombres pueden cambiar en AirAdmin. La clasificación sigue al apartamento.
