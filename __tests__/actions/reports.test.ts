@@ -83,16 +83,19 @@ describe('reporte de lavandería', () => {
       tasks: [],
     }))
 
-    expect(await getLaundryReport(2026, 11)).toEqual([
-      { property_id: torres, property_name: 'Apto 1303B', bedrooms: 3, cycles_per_checkout: 5,
-        checkouts: 2, rate_per_checkout: 55000, total: 110000 },
-      { property_id: crespo, property_name: 'Loft sintético', bedrooms: 1, cycles_per_checkout: 2,
-        checkouts: 1, rate_per_checkout: 22000, total: 22000 },
-      { property_id: palmetto, property_name: 'Palmetto sintético', bedrooms: 2, cycles_per_checkout: 3,
-        checkouts: 1, rate_per_checkout: 33000, total: 33000 },
-      { property_id: another, property_name: 'Unidad sintética', bedrooms: null, cycles_per_checkout: null,
-        checkouts: 1, rate_per_checkout: null, total: null },
-    ])
+    expect(await getLaundryReport(2026, 11)).toEqual({
+      pricePerCycle: 11000,
+      rows: [
+        { property_id: torres, property_name: 'Apto 1303B', bedrooms: 3, cycles_per_checkout: 5,
+          checkouts: 2, total_cycles: 10, rate_per_checkout: 55000, total: 110000 },
+        { property_id: crespo, property_name: 'Loft sintético', bedrooms: 1, cycles_per_checkout: 2,
+          checkouts: 1, total_cycles: 2, rate_per_checkout: 22000, total: 22000 },
+        { property_id: palmetto, property_name: 'Palmetto sintético', bedrooms: 2, cycles_per_checkout: 3,
+          checkouts: 1, total_cycles: 3, rate_per_checkout: 33000, total: 33000 },
+        { property_id: another, property_name: 'Unidad sintética', bedrooms: null, cycles_per_checkout: null,
+          checkouts: 1, total_cycles: null, rate_per_checkout: null, total: null },
+      ],
+    })
   })
 
   it('mantiene las salidas visibles cuando falta la tarifa por ciclo', async () => {
@@ -101,9 +104,13 @@ describe('reporte de lavandería', () => {
       reservations: [{ id: 'sin-tarifa', property_id: torres, property: { name: 'Apto 1303B' },
         status: 'confirmed', source: 'direct', check_out: '2026-11-30' }],
     }))
-    expect(await getLaundryReport(2026, 11)).toMatchObject([
-      { property_id: torres, bedrooms: 3, cycles_per_checkout: 5, checkouts: 1, rate_per_checkout: null, total: null },
-    ])
+    expect(await getLaundryReport(2026, 11)).toMatchObject({
+      pricePerCycle: null,
+      rows: [
+        { property_id: torres, bedrooms: 3, cycles_per_checkout: 5, checkouts: 1, total_cycles: 5,
+          rate_per_checkout: null, total: null },
+      ],
+    })
   })
 
   it('exige rol administrador y rechaza periodos inválidos antes de consultar', async () => {
@@ -116,6 +123,6 @@ describe('reporte de lavandería', () => {
   it('distingue un error de consulta de un mes sin salidas', async () => {
     mocks.db.mockResolvedValue(fakeDb({ reservations: [] }, { failSelectOnce: 'reservations' }))
     await expect(getLaundryReport(2026, 11)).rejects.toThrow('No se pudo cargar el reporte de lavandería')
-    await expect(getLaundryReport(2026, 11)).resolves.toEqual([])
+    await expect(getLaundryReport(2026, 11)).resolves.toEqual({ pricePerCycle: 11000, rows: [] })
   })
 })
