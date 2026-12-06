@@ -1,6 +1,7 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
 import { fixedCleaningRate } from '@/lib/cleaning-prices'
+import { laundryRateForProperty } from '@/lib/laundry-rates'
 import { getExpenses } from '@/actions/expenses'
 import { getCurrentMember } from '@/lib/auth'
 
@@ -36,6 +37,16 @@ export interface CleaningCostRow {
   period:        1 | 2
   fixed_price:   number
   actual_cost:   number
+}
+
+export interface LaundryRow {
+  property_id: string
+  property_name: string
+  bedrooms: number | null
+  cycles_per_checkout: number | null
+  checkouts: number
+  rate_per_checkout: number | null
+  total: number | null
 }
 
 export interface ProfitabilityRow {
@@ -165,6 +176,56 @@ export async function getCleaningCostReport(year: number, month: number): Promis
       actual_cost:   t.cost ?? fixedPrice,
     }
   })
+}
+
+// ── Lavandería por salida ────────────────────────────────────────────────────
+
+export async function getLaundryReport(year: number, month: number): Promise<LaundryRow[]> {
+  await assertAdmin()
+  if (!Number.isInteger(year) || year < 1000 || year > 9999
+      || !Number.isInteger(month) || month < 1 || month > 12) {
+    throw new Error('El mes de lavandería no es válido')
+  }
+
+  const supabase = await createClient()
+  const firstDay = `${year}-${pad(month)}-01`
+  const lastDay = `${year}-${pad(month)}-${pad(lastDayOfMonth(year, month))}`
+  const { data, error } = await supabase
+    .from('reservations')
+    .select('property_id, property:properties(name)')
+    .eq('status', 'confirmed')
+    .in('source', ['airbnb', 'direct'])
+    .gte('check_out', firstDay)
+    .lte('check_out', lastDay)
+
+  if (error) throw new Error('No se pudo cargar el reporte de lavandería')
+
+  const grouped = new Map<string, Omit<LaundryRow, 'total'>>()
+  for (const reservation of data ?? []) {
+    const existing = grouped.get(reservation.property_id)
+    if (existing) {
+      existing.checkouts++
+      continue
+    }
+
+    const property = Array.isArray(reservation.property) ? reservation.property[0] : reservation.property
+    const tariff = laundryRateForProperty(reservation.property_id)
+    grouped.set(reservation.property_id, {
+      property_id: reservation.property_id,
+      property_name: property?.name ?? 'Apartamento sin nombre',
+      bedrooms: tariff?.bedrooms ?? null,
+      cycles_per_checkout: tariff?.cycles ?? null,
+      checkouts: 1,
+      rate_per_checkout: tariff?.rate ?? null,
+    })
+  }
+
+  return [...grouped.values()]
+    .map(row => ({
+      ...row,
+      total: row.rate_per_checkout === null ? null : row.rate_per_checkout * row.checkouts,
+    }))
+    .sort((a, b) => a.property_name.localeCompare(b.property_name, 'es-CO'))
 }
 
 // ── Cleaning by employee (payroll per fortnight) ──────────────────────────────

@@ -31,10 +31,10 @@ beforeEach(() => {
       cost: null, assigned_to: 'empleada', assignee: { name: 'Empleada sintética' } }],
     reservations: [{ id: 'reserva', property_id: torres, property: { name },
       guest_name: 'Huésped sintético', check_in: '2026-12-01', check_out: '2026-12-03',
-      status: 'confirmed', amount: 300000 }],
+      status: 'confirmed', source: 'airbnb', amount: 300000 }],
   }))
 })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllEnvs() })
 
 it.each(['cleaning_costs', 'employee', 'profitability'])('muestra la tarifa vigente de 1303B en Reportes: %s', async tab => {
   mocks.tab = tab
@@ -49,4 +49,18 @@ it.each(['cleaning_costs', 'employee', 'profitability'])('muestra la tarifa vige
 it('conserva el orden del apartamento por ID después de renombrarlo', async () => {
   expect((await getProperties(true)).map(p => p.name))
     .toEqual(['Palmetto 1001', name, 'Otro apartamento sintético'])
+})
+
+it.each(['laundry', 'expenses'])('abre Lavandería con seis pestañas desde ?tab=%s', async tab => {
+  mocks.tab = tab
+  vi.stubEnv('AIRADMIN_LAUNDRY_CYCLE_COP', '11000')
+  render(await ReportsPage())
+  const tabs = within(screen.getByRole('tablist', { name: 'Reportes' }))
+  expect(tabs.getAllByRole('tab')).toHaveLength(6)
+  expect(tabs.getByRole('tab', { name: 'Lavandería', selected: true })).toBeInTheDocument()
+  expect(tabs.queryByRole('tab', { name: 'Gastos' })).not.toBeInTheDocument()
+
+  const table = within(screen.getByRole('table', { name: /Lavandería por apartamento/ }))
+  const row = within(table.getByRole('row', { name: /Apto 1303B/ }))
+  expect(row.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['3', '5', '1', '$55.000', '$55.000'])
 })

@@ -5,15 +5,13 @@ import { IncomeReport } from './IncomeReport'
 import { CleaningCostReport } from './CleaningCostReport'
 import { EmployeeCleaningReport } from './EmployeeCleaningReport'
 import { AdminReport } from './AdminReport'
-import { ExpensesView } from './ExpensesView'
+import { LaundryReport } from './LaundryReport'
 import { ProfitabilityReport } from './ProfitabilityReport'
 import { REPORT_TABS, parseReportTab, type ReportTab as Tab } from './tabs'
 import type { CleaningRateReference } from './shared'
-import type { Property, Expense } from '@/lib/types'
-import type { IncomeRow, CleaningCostRow, ProfitabilityRow, EmployeeCleaningRow } from '@/actions/reports'
+import type { IncomeRow, CleaningCostRow, ProfitabilityRow, EmployeeCleaningRow, LaundryRow } from '@/actions/reports'
 
 interface Props {
-  properties:            Property[]
   cleaningRates:         CleaningRateReference[]
   incomeRows:            IncomeRow[]
   cleaningCostRows:      CleaningCostRow[]
@@ -21,12 +19,11 @@ interface Props {
   employeeCleaningRows:  EmployeeCleaningRow[]
   currentYear:           number
   currentMonth:          number
-  expenses:              Expense[]
+  laundryRows:           LaundryRow[]
 }
 
 
 export function ReportsView({
-  properties,
   cleaningRates,
   incomeRows,
   cleaningCostRows,
@@ -34,7 +31,7 @@ export function ReportsView({
   employeeCleaningRows,
   currentYear,
   currentMonth,
-  expenses,
+  laundryRows,
 }: Props) {
   // The active tab lives in the URL (?tab=income) so it survives a reload, the back
   // button and can be shared. history.replaceState updates useSearchParams without a
@@ -150,9 +147,12 @@ export function ReportsView({
           />
         )}
 
-        {/* ── Gastos (expenses table) ────────────────────────────────────────── */}
-        {tab === 'expenses' && (
-          <ExpensesView expenses={expenses} properties={properties} year={currentYear} month={currentMonth} />
+        {tab === 'laundry' && (
+          <LaundryReport
+            initialRows={laundryRows}
+            initialYear={currentYear}
+            initialMonth={currentMonth}
+          />
         )}
       </div>
     </div>
