@@ -65,7 +65,7 @@ describe('reporte de lavandería', () => {
   const crespo = '2be6deec-8061-453e-b1ae-ce0bd177fadd'
   const palmetto = '097d3266-e9d6-4ed0-a403-6dd051c5d042'
 
-  it('cuenta por fecha de salida y aplica los ciclos de cada unidad por ID', async () => {
+  it('cuenta por quincena de salida y aplica los ciclos de cada unidad por ID', async () => {
     const stay = { status: 'confirmed', source: 'airbnb', check_in: '2026-11-02', check_out: '2026-11-12' }
     const torresStay = { ...stay, property_id: torres, property: { name: 'Apto 1303B' } }
     mocks.db.mockResolvedValue(fakeDb({
@@ -76,8 +76,8 @@ describe('reporte de lavandería', () => {
         { ...torresStay, id: 'd', status: 'cancelled' },
         { ...torresStay, id: 'e', status: 'blocked' },
         { ...torresStay, id: 'f', source: 'blocked' },
-        { ...stay, id: 'g', property_id: crespo, property: { name: 'Loft sintético' } },
-        { ...stay, id: 'h', property_id: palmetto, property: { name: 'Palmetto sintético' } },
+        { ...stay, id: 'g', property_id: crespo, property: { name: 'Loft sintético' }, check_out: '2026-11-15' },
+        { ...stay, id: 'h', property_id: palmetto, property: { name: 'Palmetto sintético' }, check_out: '2026-11-16' },
         { ...stay, id: 'i', property_id: another, property: { name: 'Unidad sintética' } },
       ],
       tasks: [],
@@ -86,14 +86,14 @@ describe('reporte de lavandería', () => {
     expect(await getLaundryReport(2026, 11)).toEqual({
       pricePerCycle: 11000,
       rows: [
-        { property_id: torres, property_name: 'Apto 1303B', bedrooms: 3, cycles_per_checkout: 5,
-          checkouts: 2, total_cycles: 10, rate_per_checkout: 55000, total: 110000 },
-        { property_id: crespo, property_name: 'Loft sintético', bedrooms: 1, cycles_per_checkout: 1,
-          checkouts: 1, total_cycles: 1, rate_per_checkout: 11000, total: 11000 },
-        { property_id: palmetto, property_name: 'Palmetto sintético', bedrooms: 2, cycles_per_checkout: 2,
-          checkouts: 1, total_cycles: 2, rate_per_checkout: 22000, total: 22000 },
-        { property_id: another, property_name: 'Unidad sintética', bedrooms: null, cycles_per_checkout: null,
-          checkouts: 1, total_cycles: null, rate_per_checkout: null, total: null },
+        { property_id: torres, property_name: 'Apto 1303B', cycles_per_checkout: 3,
+          checkouts_by_fortnight: [1, 1], rate_per_checkout: 33000 },
+        { property_id: crespo, property_name: 'Loft sintético', cycles_per_checkout: 1,
+          checkouts_by_fortnight: [1, 0], rate_per_checkout: 11000 },
+        { property_id: palmetto, property_name: 'Palmetto sintético', cycles_per_checkout: 2,
+          checkouts_by_fortnight: [0, 1], rate_per_checkout: 22000 },
+        { property_id: another, property_name: 'Unidad sintética', cycles_per_checkout: null,
+          checkouts_by_fortnight: [1, 0], rate_per_checkout: null },
       ],
     })
   })
@@ -107,8 +107,7 @@ describe('reporte de lavandería', () => {
     expect(await getLaundryReport(2026, 11)).toMatchObject({
       pricePerCycle: null,
       rows: [
-        { property_id: torres, bedrooms: 3, cycles_per_checkout: 5, checkouts: 1, total_cycles: 5,
-          rate_per_checkout: null, total: null },
+        { property_id: torres, cycles_per_checkout: 3, checkouts_by_fortnight: [0, 1], rate_per_checkout: null },
       ],
     })
   })

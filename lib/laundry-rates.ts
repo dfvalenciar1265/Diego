@@ -1,6 +1,6 @@
 import { CASA_BLUE_CATALOG } from '@/lib/public-availability/catalog'
 
-const cyclesByBedrooms = { 1: 1, 2: 2, 3: 5 }
+const cyclesByBedrooms = { 1: 1, 2: 2, 3: 3 }
 type BedroomCount = keyof typeof cyclesByBedrooms
 
 // Los nombres pueden cambiar en AirAdmin. La clasificación sigue al apartamento.
@@ -23,9 +23,7 @@ export function getLaundryPricePerCycle(): number | null {
   return Number.isSafeInteger(price) && price > 0 ? price : null
 }
 
-export function laundryCyclesForProperty(propertyId: string) {
+export function laundryCyclesForProperty(propertyId: string): number | null {
   const bedrooms = bedroomsByProperty.get(propertyId)
-  if (bedrooms === undefined) return null
-
-  return { bedrooms, cycles: cyclesByBedrooms[bedrooms] }
+  return bedrooms === undefined ? null : cyclesByBedrooms[bedrooms]
 }

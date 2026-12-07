@@ -16,7 +16,7 @@ export default async function ReportsPage() {
   // Month in Colombia time: the server runs in UTC, so from 7 pm on the last day of
   // the month `new Date()` would already open next month's (empty) reports.
   // The active tab (?tab=…) is read on the client by ReportsView via useSearchParams.
-  const [currentYear, currentMonth] = todayInBogota().split('-').map(Number)
+  const [currentYear, currentMonth, currentDay] = todayInBogota().split('-').map(Number)
 
   const [
     properties,
@@ -51,6 +51,7 @@ export default async function ReportsPage() {
         currentYear={currentYear}
         currentMonth={currentMonth}
         laundryReport={laundryReport}
+        currentFortnight={currentDay <= 15 ? 1 : 2}
       />
     </>
   )
