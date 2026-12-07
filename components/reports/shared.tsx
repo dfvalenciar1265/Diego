@@ -1,8 +1,7 @@
 'use client'
 /**
  * Piezas compartidas de los reportes: navegador de mes/quincena, botón «Exportar CSV»
- * y la tabla de escritorio (md+) con fila de totales. En móvil cada reporte sigue
- * mostrando sus tarjetas; la tabla solo aparece desde md.
+ * y la tabla con fila de totales. También admite una presentación compacta para móvil.
  */
 import type { ReactNode } from 'react'
 import { downloadCsv, csvFileName, toCsv, type CsvCell } from '@/lib/csv'
@@ -112,6 +111,7 @@ export interface Column<T> {
   header: string
   /** Montos y conteos a la derecha. */
   numeric?: boolean
+  desktopOnly?: boolean
   cell:   (row: T) => ReactNode
   /** Celda de la fila de totales (vacía si se omite). */
   total?: ReactNode
@@ -125,22 +125,27 @@ interface ReportTableProps<T> {
   totalLabel?: string
   /** Color del texto de la fila de totales y su fondo/borde. */
   totalTone?:  { text: string; bg: string; border: string }
+  /** Usa la tabla también en móvil, con menos espacio entre celdas. */
+  compact?: boolean
 }
 
 export function ReportTable<T>({
   caption, columns, rows, rowKey, totalLabel = 'Total',
   totalTone = { text: '#0f172a', bg: '#f8fafc', border: '#e2e8f0' },
+  compact = false,
 }: ReportTableProps<T>) {
   const align = (c: Column<T>) => (c.numeric ? 'text-right tabular-nums whitespace-nowrap' : 'text-left')
+  const padding = compact ? 'px-2 py-2 md:px-3' : 'px-4 py-2.5'
+  const visibility = (c: Column<T>) => c.desktopOnly ? 'hidden md:table-cell' : ''
   return (
-    <div className="hidden md:block overflow-x-auto bg-white rounded-xl border border-[#e2e8f0] shadow-sm">
+    <div className={`${compact ? '' : 'hidden md:block '}overflow-x-auto bg-white rounded-xl border border-[#e2e8f0] shadow-sm`}>
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="bg-[#f8fafc] border-b border-[#e2e8f0]">
             {columns.map(c => (
               <th key={c.header} scope="col"
-                  className={`px-4 py-2.5 text-[11px] font-bold text-[#64748b] uppercase tracking-wide ${align(c)}`}>
+                  className={`${padding} ${visibility(c)} text-[11px] font-bold text-[#64748b] uppercase tracking-wide ${align(c)}`}>
                 {c.header}
               </th>
             ))}
@@ -150,11 +155,11 @@ export function ReportTable<T>({
           {rows.map((r, i) => (
             <tr key={rowKey(r)} className={`border-b border-[#f1f5f9] ${i % 2 ? 'bg-[#fafafa]' : 'bg-white'} hover:bg-[#f1f5f9]`}>
               {columns.map((c, j) => j === 0 ? (
-                <th key={c.header} scope="row" className="px-4 py-2.5 text-left font-semibold text-[#0f172a]">
+                <th key={c.header} scope="row" className={`${padding} ${visibility(c)} text-left font-semibold text-[#0f172a]`}>
                   {c.cell(r)}
                 </th>
               ) : (
-                <td key={c.header} className={`px-4 py-2.5 text-[#0f172a] ${align(c)}`}>{c.cell(r)}</td>
+                <td key={c.header} className={`${padding} ${visibility(c)} text-[#0f172a] ${align(c)}`}>{c.cell(r)}</td>
               ))}
             </tr>
           ))}
@@ -162,9 +167,9 @@ export function ReportTable<T>({
         <tfoot>
           <tr style={{ background: totalTone.bg, borderTop: `1px solid ${totalTone.border}`, color: totalTone.text }}>
             {columns.map((c, j) => j === 0 ? (
-              <th key={c.header} scope="row" className="px-4 py-2.5 text-left font-bold">{totalLabel}</th>
+              <th key={c.header} scope="row" className={`${padding} ${visibility(c)} text-left font-bold`}>{totalLabel}</th>
             ) : (
-              <td key={c.header} className={`px-4 py-2.5 font-bold ${align(c)}`}>{c.total ?? ''}</td>
+              <td key={c.header} className={`${padding} ${visibility(c)} font-bold ${align(c)}`}>{c.total ?? ''}</td>
             ))}
           </tr>
         </tfoot>

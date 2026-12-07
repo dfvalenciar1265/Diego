@@ -39,15 +39,14 @@ export interface CleaningCostRow {
   actual_cost:   number
 }
 
+export type LaundryFortnight = 1 | 2
+
 export interface LaundryRow {
   property_id: string
   property_name: string
-  bedrooms: number | null
   cycles_per_checkout: number | null
-  checkouts: number
-  total_cycles: number | null
+  checkouts_by_fortnight: [first: number, second: number]
   rate_per_checkout: number | null
-  total: number | null
 }
 
 export interface LaundryReportData {
@@ -198,7 +197,7 @@ export async function getLaundryReport(year: number, month: number): Promise<Lau
   const lastDay = `${year}-${pad(month)}-${pad(lastDayOfMonth(year, month))}`
   const { data, error } = await supabase
     .from('reservations')
-    .select('property_id, property:properties(name)')
+    .select('property_id, check_out, property:properties(name)')
     .eq('status', 'confirmed')
     .in('source', ['airbnb', 'direct'])
     .gte('check_out', firstDay)
@@ -207,33 +206,29 @@ export async function getLaundryReport(year: number, month: number): Promise<Lau
   if (error) throw new Error('No se pudo cargar el reporte de lavandería')
 
   const pricePerCycle = getLaundryPricePerCycle()
-  const grouped = new Map<string, Omit<LaundryRow, 'total' | 'total_cycles' | 'rate_per_checkout'>>()
+  const grouped = new Map<string, LaundryRow>()
   for (const reservation of data ?? []) {
+    const fortnightIndex = Number(reservation.check_out.slice(8, 10)) <= 15 ? 0 : 1
     const existing = grouped.get(reservation.property_id)
     if (existing) {
-      existing.checkouts++
+      existing.checkouts_by_fortnight[fortnightIndex]++
       continue
     }
 
     const property = Array.isArray(reservation.property) ? reservation.property[0] : reservation.property
-    const cyclePlan = laundryCyclesForProperty(reservation.property_id)
+    const cycles = laundryCyclesForProperty(reservation.property_id)
+    const checkouts: LaundryRow['checkouts_by_fortnight'] = [0, 0]
+    checkouts[fortnightIndex] = 1
     grouped.set(reservation.property_id, {
       property_id: reservation.property_id,
       property_name: property?.name ?? 'Apartamento sin nombre',
-      bedrooms: cyclePlan?.bedrooms ?? null,
-      cycles_per_checkout: cyclePlan?.cycles ?? null,
-      checkouts: 1,
+      cycles_per_checkout: cycles,
+      checkouts_by_fortnight: checkouts,
+      rate_per_checkout: cycles === null || pricePerCycle === null ? null : cycles * pricePerCycle,
     })
   }
 
-  const rows = [...grouped.values()].map(row => {
-    const totalCycles = row.cycles_per_checkout === null ? null : row.cycles_per_checkout * row.checkouts
-    const ratePerCheckout = row.cycles_per_checkout === null || pricePerCycle === null
-      ? null
-      : row.cycles_per_checkout * pricePerCycle
-    const total = totalCycles === null || pricePerCycle === null ? null : totalCycles * pricePerCycle
-    return { ...row, total_cycles: totalCycles, rate_per_checkout: ratePerCheckout, total }
-  }).sort((a, b) => a.property_name.localeCompare(b.property_name, 'es-CO'))
+  const rows = [...grouped.values()].sort((a, b) => a.property_name.localeCompare(b.property_name, 'es-CO'))
 
   return { pricePerCycle, rows }
 }
