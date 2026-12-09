@@ -77,3 +77,25 @@ Si creas un entorno de Codex Cloud para el repo `dfvalenciar1265/Diego`:
   pasan una por una a «Automations» de Codex.
 - **GitHub**: Codex usa el mismo `gh` de tu Mac. Revisa con `gh auth status` que la cuenta
   activa sea `info-softop`.
+
+## 6. Pruebas de arranque de los perfiles de AirAdmin
+
+El 9 de diciembre de 2026, los cuatro perfiles devolvieron su marcador esperado en la prueba
+nominal y en la repetición con los subagentes en espera. En las ocho ejecuciones, el modelo y el
+esfuerzo de razonamiento registrados coincidieron con los perfiles de `.codex/agents/`.
+
+| Perfil | Marcador recibido en ambas pruebas | Modelo registrado | Esfuerzo registrado |
+|---|---|---|---|
+| `airadmin-diseno` | `AIRADMIN_DISENO_OK` | `gpt-6.2-astra` | Alto (`high`) |
+| `airadmin-qa` | `AIRADMIN_QA_OK` | `gpt-6.2-sol` | Medio (`medium`) |
+| `airadmin-ux` | `AIRADMIN_UX_OK` | `gpt-6.1-terra` | Medio (`medium`) |
+| `airadmin-revision-critica` | `AIRADMIN_REVISION_CRITICA_OK` | `gpt-6.2-astra` | Alto (`high`) |
+
+Para verificar una ejecución, localiza el perfil y la etiqueta del subagente en el evento
+`session_meta` de su registro JSONL en `~/.codex/sessions/`. Consulta los campos `model` y
+`effort` del evento `turn_context` y compáralos con `model` y `model_reasoning_effort` del perfil.
+En esta prueba, los mismos valores constaban en la tabla `threads` de `~/.codex/state_5.sqlite`.
+
+Durante la repetición, `list_agents` mostró el nombre y el estado de los subagentes. El límite de
+concurrencia obligó a consultar primero con Diseño, QA y UX activos, y luego con Revisión Crítica
+activa. El modelo y el esfuerzo se verificaron en los registros locales de Codex.
