@@ -111,3 +111,78 @@ Pendientes conocidos: hora estimada del huésped separada de la autorizada; conc
 sincronización; preparación (limpieza terminada / revisión / listo) con incidencias por llegada;
 huéspedes reservados vs. acordados; inventario realmente vendible; sync de Gmail varias veces al
 día (requiere Vercel Pro o GitHub Actions); RLS por rol (`docs/seguridad/rls-por-rol.propuesta.sql`, sin aplicar).
+
+## Plan de desarrollo y entrega en Codex
+
+### Un chat por entrega
+
+- Mantén en el chat principal la solicitud, la propuesta, las decisiones, la evidencia local, el
+  PR, las aprobaciones y el resultado de producción. Dedica un chat a cada objetivo que pueda
+  salir en un PR. Si aparece otro objetivo, trátalo aparte.
+- El chat principal coordina, asigna y cierra los subagentes de la entrega. Diego revisa el
+  resultado en ese mismo chat.
+
+### Modelos y delegación
+
+- El agente principal usa **GPT-6.2 Sol**, esfuerzo medio y velocidad **Standard**. Coordina,
+  implementa y entrega. Es el único integrador y trabaja solo en cambios puntuales.
+- **Diseño y diagnóstico complejo** (`airadmin-diseno`, GPT-6.2 Astra, alto). Actívalo antes de
+  editar si hay una decisión difícil de revertir, varios servicios, datos, permisos o riesgo de
+  producción. Compara opciones en solo lectura y presenta una recomendación.
+- **QA funcional independiente** (`airadmin-qa`, GPT-6.2 Sol, medio). Actívalo cuando existan
+  varios recorridos independientes o riesgo de regresión. Comprueba el resultado desde la
+  interfaz o el punto de entrada que usa la persona.
+- **UX visual** (`airadmin-ux`, GPT-6.1 Terra, medio). Actívalo si comparar capturas o tamaños
+  aporta evidencia. Si Terra no está disponible, usa un subagente con GPT-6.2 Sol y esfuerzo
+  medio y pásale las instrucciones de `.codex/agents/airadmin-ux.toml`. Mantén las pruebas
+  funcionales que correspondan.
+- **Revisión crítica de código** (`airadmin-revision-critica`, GPT-6.2 Astra, alto). En una sesión
+  separada del diseño y de la implementación, revisa en solo lectura el diff, los criterios y
+  la evidencia. Reporta hallazgos con severidad, archivo y línea. Sol integra las correcciones
+  y repite las pruebas afectadas antes de la demo local. Si falta un revisor exigido, informa
+  el bloqueo y deja la revisión pendiente.
+
+Activa solo los roles necesarios. Paraleliza trabajos independientes, coordina los archivos que
+puede editar cada agente y asigna a cada rol el contexto que necesita. Selecciona el modelo, el
+esfuerzo y la velocidad Standard del agente principal en el chat de la entrega.
+
+### 1. Proponer, sin editar
+
+Reproduce o delimita el problema. Recomienda un enfoque y compara hasta dos opciones si la
+decisión cambia el resultado. Define alcance, riesgos, pruebas concretas de aceptación y roles
+previstos. Espera «apruebo la propuesta».
+
+### 2. Entregar en local, sin push
+
+Trabaja en una rama o copia de trabajo aislada y conserva los cambios de Diego. Implementa lo
+aprobado, ejecuta las pruebas relevantes y completa la revisión técnica exigida. Comparte la rama,
+la versión exacta, cómo abrir o probar el cambio, la evidencia del recorrido y lo que quedó por
+verificar. Incluye capturas si ayudan a evaluar la interfaz. Espera «apruebo el local, abre el PR».
+
+### 3. Abrir PR, sin fusionar
+
+Sube la versión revisada en local y abre el PR contra la rama base correcta. Incluye objetivo,
+diff, pruebas, evidencia, riesgos y plan de reversión. Verifica CI y el entorno de pruebas o la
+vista previa cuando corresponda. Comparte el enlace, el commit exacto y los resultados. Si
+cambia el comportamiento o el alcance, vuelve a mostrarlo en local. Si el cambio posterior solo
+afecta documentación, muestra el diff sin repetir la demo. La aprobación de publicación debe
+corresponder al commit vigente.
+
+### 4. Publicar y verificar
+
+Usa el flujo del repositorio solo con la aprobación explícita de Diego para publicar ese PR y
+ese commit, y con los controles exigidos en verde. Como fusionar a `main` dispara producción,
+la aprobación debe llegar antes de fusionar. Respeta las protecciones y el alcance aprobado.
+Verifica qué versión sirve tráfico y comprueba el recorrido afectado con acciones seguras.
+Reporta la versión activa, las comprobaciones y lo pendiente. Si falla, detente, confirma qué
+versión sigue activa y presenta la reversión. Ejecútala solo con la autorización aplicable.
+
+Cada aprobación habilita únicamente la fase autorizada. Reporta por separado la compilación,
+las pruebas locales, CI y la verificación en producción.
+
+### Verificación específica de AirAdmin
+
+- Usa datos ficticios para probar reservas, sincronización, importes y avisos. Evita reservas
+  reales y cualquier aviso a un edificio desde una prueba.
+- Usa identificadores estables. Cuando el cambio afecte propiedades o informes, comprueba que
+  el renombre de 1303 a 1303B conserve la continuidad de los informes del mismo apartamento.
